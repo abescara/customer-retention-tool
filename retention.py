@@ -15,6 +15,23 @@ CUTOFFS = pd.to_datetime([
     "2010-06-01", "2010-09-01", "2010-12-01",
     "2011-03-01", "2011-06-01", "2011-09-01",
 ])
+REQUIRED_COLUMNS = {
+    "Invoice", "InvoiceDate", "Quantity", "Price", "Customer ID",
+}
+
+
+def validate_transactions(transactions: pd.DataFrame) -> None:
+    """Fail clearly when a workbook cannot support customer-level order analysis."""
+    missing = REQUIRED_COLUMNS.difference(transactions.columns)
+    if missing:
+        raise ValueError(f"Missing required transaction columns: {', '.join(sorted(missing))}")
+    if transactions.empty:
+        raise ValueError("The transaction workbook contains no rows.")
+    if transactions["InvoiceDate"].isna().all():
+        raise ValueError("The transaction workbook contains no usable invoice dates.")
+    for column in ("Quantity", "Price"):
+        if not pd.api.types.is_numeric_dtype(transactions[column]):
+            raise ValueError(f"{column} must contain numeric values.")
 
 
 def load_transactions(path: str | Path) -> pd.DataFrame:
@@ -27,6 +44,7 @@ def load_transactions(path: str | Path) -> pd.DataFrame:
     transactions["InvoiceDate"] = pd.to_datetime(
         transactions["InvoiceDate"], errors="coerce"
     )
+    validate_transactions(transactions)
     return transactions
 
 

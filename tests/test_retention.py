@@ -4,10 +4,27 @@ import unittest
 
 import pandas as pd
 
-from retention import build_cohort, clean_purchases, make_orders
+from retention import build_cohort, clean_purchases, make_orders, validate_transactions
 
 
 class RetentionTests(unittest.TestCase):
+    def test_source_validation_reports_missing_fields(self):
+        with self.assertRaisesRegex(ValueError, "InvoiceDate.*Price"):
+            validate_transactions(pd.DataFrame({
+                "Invoice": [1], "Quantity": [1], "Customer ID": [1],
+            }))
+
+    def test_source_validation_rejects_unusable_values(self):
+        rows = pd.DataFrame({
+            "Invoice": [1], "InvoiceDate": [pd.NaT],
+            "Quantity": [1], "Price": ["unknown"], "Customer ID": [1],
+        })
+        with self.assertRaisesRegex(ValueError, "no usable invoice dates"):
+            validate_transactions(rows)
+        rows["InvoiceDate"] = pd.Timestamp("2011-01-01")
+        with self.assertRaisesRegex(ValueError, "Price must contain numeric"):
+            validate_transactions(rows)
+
     def test_cleaning_excludes_unknown_customers_cancellations_and_nonpositive_lines(self):
         rows = pd.DataFrame({
             "Customer ID": [1, None, 1, 1, 1, 1],
