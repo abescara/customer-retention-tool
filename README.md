@@ -10,6 +10,8 @@ The cleaned data has 805,549 purchase line items, 36,969 orders, and 5,878 ident
 
 On the September 2011 test cohort, 39.3% did not return within 90 days. Ranking by days since last order achieved ROC AUC 0.658 and average precision 0.545. A logistic regression model using recency, order count, spend, and average order value achieved ROC AUC 0.727 and average precision 0.582. In each method's highest-risk 20%, 61.8% did not return. The model improves overall ranking, but it does not improve this particular top-20% measure. These scores do not estimate outreach benefit. Some customers appear in both earlier and later snapshots; the test is a later time period, not a new-customer test.
 
+The [verified time-based results](docs/temporal_results.md) compare both methods at five later cutoffs. The model has higher ROC AUC and average precision at all five; its top-20% review list improves on recency at four and ties at the September cutoff.
+
 ## Findings for a review team
 
 At a capacity of 10% of the September test cohort (278 customers), the model's list contained 182 customers who did not return, versus 177 using recency alone. At 20% (555 customers), both lists contained 343. At 30% (832 customers), the model's list contained 492 versus 467 using recency. These are retrospective selection counts; they do **not** estimate how many customers an outreach campaign would save. A team with capacity to review about 30% could examine the model's list first, but should test any outreach separately before claiming a retention gain.
