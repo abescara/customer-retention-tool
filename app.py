@@ -9,6 +9,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from evaluation import calibration_summary, capacity_comparison, ranking_overlap, select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
+from temporal_validation import evaluate_snapshots
 
 
 st.set_page_config(page_title="Customer Retention Tool", layout="wide")
@@ -27,6 +28,11 @@ def get_snapshots(path: str, modified: float) -> pd.DataFrame:
     if CUTOFFS[-1] + pd.Timedelta(days=90) > orders["order_date"].max():
         raise ValueError("The workbook does not cover the full test outcome window.")
     return pd.concat([build_cohort(orders, date) for date in CUTOFFS], ignore_index=True)
+
+
+@st.cache_data(show_spinner="Checking performance across historical cutoffs…")
+def get_temporal_results(path: str, modified: float) -> pd.DataFrame:
+    return evaluate_snapshots(get_snapshots(path, modified))
 
 
 snapshots = get_snapshots(str(source), source.stat().st_mtime)
@@ -58,6 +64,20 @@ comparison = pd.DataFrame({
     "Average precision": [average_precision_score(actual, test["days_since_last_order"]), average_precision_score(actual, test["model_risk"])],
 })
 st.dataframe(comparison.style.format({"ROC AUC": "{:.3f}", "Average precision": "{:.3f}"}), hide_index=True)
+
+st.subheader("Does the ranking hold across time?")
+st.write(
+    "Each row tests a later cutoff using only training snapshots whose 90-day outcomes "
+    "were already known. Compare methods within the same cutoff; customer populations "
+    "can overlap across cutoffs."
+)
+temporal_results = get_temporal_results(str(source), source.stat().st_mtime)
+st.dataframe(temporal_results.style.format({
+    "nonreturn_share": "{:.1%}",
+    "roc_auc": "{:.3f}",
+    "average_precision": "{:.3f}",
+    "top_20_nonreturn_share": "{:.1%}",
+}), hide_index=True)
 
 st.subheader("What different review capacities find")
 st.write("Nonreturner capture is the share of all customers who did not return that appear on the review list. Results are historical test outcomes, not estimated campaign gains.")
