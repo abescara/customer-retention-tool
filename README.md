@@ -12,6 +12,8 @@ On the September 2011 test cohort, 39.3% did not return within 90 days. Ranking 
 
 The [verified time-based results](docs/temporal_results.md) compare both methods at five later cutoffs. The model has higher ROC AUC and average precision at all five; its top-20% review list improves on recency at four and ties at the September cutoff.
 
+On the September cohort, the raw model probabilities are higher than observed nonreturn rates in every 20-point risk band. The scores are useful for ordering a review list, but should **not** be read as reliable individual nonreturn probabilities. See the [September score audit](docs/september_score_audit.md).
+
 ## Findings for a review team
 
 At a capacity of 10% of the September test cohort (278 customers), the model's list contained 182 customers who did not return, versus 177 using recency alone. At 20% (555 customers), both lists contained 343. At 30% (832 customers), the model's list contained 492 versus 467 using recency. These are retrospective selection counts; they do **not** estimate how many customers an outreach campaign would save. A team with capacity to review about 30% could examine the model's list first, but should test any outreach separately before claiming a retention gain.

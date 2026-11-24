@@ -107,7 +107,8 @@ st.write(
 st.subheader("Are the model risk percentages reliable?")
 st.write(
     "Predicted risk is compared with the observed nonreturn share in each risk band. "
-    "A gap means the percentages should be interpreted cautiously, even if the ranking is useful."
+    "In this September test, the model overestimates nonreturn in every band. "
+    "Use scores to rank customers, not as calibrated probabilities."
 )
 st.caption(f"Brier score: {brier_score_loss(actual, test['model_risk']):.3f} (lower is better; 0 is perfect).")
 st.dataframe(calibration_summary(test).style.format({
@@ -116,7 +117,7 @@ st.dataframe(calibration_summary(test).style.format({
 }), hide_index=True)
 
 st.subheader("Customers for review")
-st.write("Review recent order history and spend before deciding whether a customer warrants outreach. The trained-model score estimates historical nonreturn risk; the recency score is simply days since the last order. Neither proves an offer will change behavior.")
+st.write("Review recent order history and spend before deciding whether a customer warrants outreach. The trained-model score is an uncalibrated ranking score; the recency score is days since the last order. Neither proves an offer will change behavior.")
 visible = build_review_export(priority, CUTOFFS[-1], method, share)
 score_format = "{:.3f}" if method == "Trained model" else "{:.0f}"
 st.dataframe(visible.style.format({"spend_180d": "{:,.2f}", "average_order_value": "{:,.2f}", "ranking_score": score_format}), hide_index=True)

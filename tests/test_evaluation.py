@@ -67,7 +67,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(exported["rank"].tolist(), [1, 2])
         self.assertEqual(exported["Customer ID"].tolist(), [4, 2])
         self.assertEqual(exported["cutoff"].unique().tolist(), ["2011-09-01"])
-        self.assertEqual(exported["score_unit"].unique().tolist(), ["probability"])
+        self.assertEqual(exported["score_unit"].unique().tolist(), ["uncalibrated_probability"])
         self.assertNotIn("did_not_return_90d", exported.columns)
 
     def test_bootstrap_comparison_is_reproducible(self):

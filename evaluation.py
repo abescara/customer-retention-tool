@@ -66,7 +66,7 @@ def calibration_summary(customers: pd.DataFrame) -> pd.DataFrame:
 
 def build_review_export(priority: pd.DataFrame, cutoff: str | pd.Timestamp, method: str, share: int) -> pd.DataFrame:
     """Make a self-describing historical review list without outcome labels."""
-    scores = {"Trained model": ("model_risk", "probability"), "Recency only": ("days_since_last_order", "days")}
+    scores = {"Trained model": ("model_risk", "uncalibrated_probability"), "Recency only": ("days_since_last_order", "days")}
     if method not in scores:
         raise ValueError(f"Unknown ranking method: {method}")
     score, unit = scores[method]
