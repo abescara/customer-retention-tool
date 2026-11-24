@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 
 
 def select_priority(customers: pd.DataFrame, score: str, share: int) -> pd.DataFrame:
@@ -81,3 +82,37 @@ def build_review_export(priority: pd.DataFrame, cutoff: str | pd.Timestamp, meth
     visible["ranking_score"] = priority[score].to_numpy()
     visible["score_unit"] = unit
     return visible.reset_index(drop=True)
+
+
+def paired_bootstrap_comparison(customers: pd.DataFrame, share: int = 20, repeats: int = 400, seed: int = 42) -> pd.DataFrame:
+    """Estimate uncertainty in model minus recency on the same test customers."""
+    if repeats < 1 or customers["did_not_return_90d"].nunique() != 2:
+        raise ValueError("Use at least one resample and a test cohort with both outcomes.")
+    random = np.random.default_rng(seed)
+    auc_differences = []
+    shortlist_differences = []
+    for _ in range(repeats):
+        sample = customers.iloc[random.integers(0, len(customers), len(customers))]
+        actual = sample["did_not_return_90d"]
+        if actual.nunique() != 2:
+            continue
+        auc_differences.append(
+            roc_auc_score(actual, sample["model_risk"])
+            - roc_auc_score(actual, sample["days_since_last_order"])
+        )
+        model_list = select_priority(sample, "model_risk", share)
+        recency_list = select_priority(sample, "days_since_last_order", share)
+        shortlist_differences.append(
+            model_list["did_not_return_90d"].mean()
+            - recency_list["did_not_return_90d"].mean()
+        )
+    if not auc_differences:
+        raise ValueError("Resamples did not contain both outcomes; use a larger cohort.")
+    rows = []
+    for metric, values in [
+        ("ROC AUC difference", auc_differences),
+        (f"Top {share}% nonreturn-share difference", shortlist_differences),
+    ]:
+        low, high = np.quantile(values, [0.025, 0.975])
+        rows.append({"metric": metric, "lower_95": low, "upper_95": high, "valid_resamples": len(values)})
+    return pd.DataFrame(rows)

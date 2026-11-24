@@ -15,6 +15,8 @@ Download the original `online_retail_II.xlsx` workbook from the [UCI dataset pag
 
 The dashboard also groups model scores into 20-percentage-point bands. Compare each band's average predicted risk with its observed nonreturn share to judge whether the displayed probabilities are credible. The Brier score summarizes probability error, where lower is better. Neither metric by itself proves campaign impact.
 
+The September dashboard includes a paired customer bootstrap: it resamples that test cohort with replacement and calculates the model-minus-recency difference in ROC AUC and top-20% nonreturn share. The displayed 2.5th and 97.5th percentiles describe uncertainty from this one historical cohort. Resamples with only one observed class are skipped because ROC AUC is undefined for them. This is not an interval for campaign benefit or for performance at future dates.
+
 The **recency-only** score is days since the last order. The **trained model** uses recency, order count, spend, and average order value from the prior 180 days. Both are evaluated on identical customers for a given cutoff. Model training uses only historical snapshots with known outcomes, while each test cutoff is scored from its own preceding purchase history.
 
 ## Limits on conclusions

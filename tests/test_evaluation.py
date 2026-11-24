@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from evaluation import build_review_export, calibration_summary, capacity_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, select_priority
 
 
 class EvaluationTests(unittest.TestCase):
@@ -69,6 +69,18 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(exported["cutoff"].unique().tolist(), ["2011-09-01"])
         self.assertEqual(exported["score_unit"].unique().tolist(), ["probability"])
         self.assertNotIn("did_not_return_90d", exported.columns)
+
+    def test_bootstrap_comparison_is_reproducible(self):
+        first = paired_bootstrap_comparison(self.customers, share=40, repeats=30, seed=7)
+        second = paired_bootstrap_comparison(self.customers, share=40, repeats=30, seed=7)
+        pd.testing.assert_frame_equal(first, second)
+        self.assertGreater(first["valid_resamples"].iloc[0], 0)
+        self.assertLessEqual(first["valid_resamples"].iloc[0], 30)
+        self.assertTrue((first["lower_95"] <= first["upper_95"]).all())
+
+    def test_bootstrap_requires_two_outcomes(self):
+        with self.assertRaises(ValueError):
+            paired_bootstrap_comparison(self.customers.iloc[[0, 2, 4]])
 
 
 if __name__ == "__main__":

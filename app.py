@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
-from evaluation import build_review_export, calibration_summary, capacity_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
 from temporal_validation import evaluate_snapshots
@@ -64,6 +64,15 @@ comparison = pd.DataFrame({
     "Average precision": [average_precision_score(actual, test["days_since_last_order"]), average_precision_score(actual, test["model_risk"])],
 })
 st.dataframe(comparison.style.format({"ROC AUC": "{:.3f}", "Average precision": "{:.3f}"}), hide_index=True)
+
+@st.cache_data(show_spinner="Estimating ranking uncertainty…")
+def get_uncertainty(customers: pd.DataFrame) -> pd.DataFrame:
+    return paired_bootstrap_comparison(customers)
+
+
+with st.expander("How uncertain is the September comparison?"):
+    st.write("Paired customer resampling estimates a 95% interval for the model minus recency. An interval spanning zero means this sample does not clearly separate the methods on that measure. Repeated snapshots can contain the same customers; this interval only covers the September cohort.")
+    st.dataframe(get_uncertainty(test).style.format({"lower_95": "{:+.3f}", "upper_95": "{:+.3f}"}), hide_index=True)
 
 st.subheader("Does the ranking hold across time?")
 st.write(
