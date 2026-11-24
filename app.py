@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
-from evaluation import calibration_summary, capacity_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, ranking_overlap, select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
 from temporal_validation import evaluate_snapshots
@@ -108,13 +108,7 @@ st.dataframe(calibration_summary(test).style.format({
 
 st.subheader("Customers for review")
 st.write("Review recent order history and spend before deciding whether a customer warrants outreach. The trained-model score estimates historical nonreturn risk; the recency score is simply days since the last order. Neither proves an offer will change behavior.")
-visible = priority[["Customer ID", "days_since_last_order", "order_count_180d", "spend_180d", "average_order_value"]].copy()
-visible["Customer ID"] = visible["Customer ID"].astype(int)
-visible["ranking_score"] = priority[score]
-visible.insert(1, "review_reason", visible.apply(
-    lambda row: f"Days since last order: {int(row['days_since_last_order'])}; orders in 180 days: {int(row['order_count_180d'])}",
-    axis=1,
-))
+visible = build_review_export(priority, CUTOFFS[-1], method, share)
 score_format = "{:.3f}" if method == "Trained model" else "{:.0f}"
 st.dataframe(visible.style.format({"spend_180d": "{:,.2f}", "average_order_value": "{:,.2f}", "ranking_score": score_format}), hide_index=True)
 st.download_button("Download review list", visible.to_csv(index=False).encode("utf-8"), "customer_review_list.csv", "text/csv")

@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from evaluation import calibration_summary, capacity_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, ranking_overlap, select_priority
 
 
 class EvaluationTests(unittest.TestCase):
@@ -55,6 +55,20 @@ class EvaluationTests(unittest.TestCase):
         })
         with self.assertRaises(ValueError):
             calibration_summary(customers)
+
+    def test_review_export_identifies_method_and_omits_outcomes(self):
+        customers = self.customers.assign(
+            order_count_180d=[2, 1, 3, 1, 2],
+            spend_180d=[40, 20, 60, 10, 30],
+            average_order_value=[20, 20, 20, 10, 15],
+        )
+        priority = select_priority(customers, "model_risk", 40)
+        exported = build_review_export(priority, "2011-09-01", "Trained model", 40)
+        self.assertEqual(exported["rank"].tolist(), [1, 2])
+        self.assertEqual(exported["Customer ID"].tolist(), [4, 2])
+        self.assertEqual(exported["cutoff"].unique().tolist(), ["2011-09-01"])
+        self.assertEqual(exported["score_unit"].unique().tolist(), ["probability"])
+        self.assertNotIn("did_not_return_90d", exported.columns)
 
 
 if __name__ == "__main__":

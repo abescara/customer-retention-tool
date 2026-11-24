@@ -61,3 +61,23 @@ def calibration_summary(customers: pd.DataFrame) -> pd.DataFrame:
         average_predicted_risk=("model_risk", "mean"),
         observed_nonreturn_share=("did_not_return_90d", "mean"),
     ).reset_index()
+
+
+def build_review_export(priority: pd.DataFrame, cutoff: str | pd.Timestamp, method: str, share: int) -> pd.DataFrame:
+    """Make a self-describing historical review list without outcome labels."""
+    scores = {"Trained model": ("model_risk", "probability"), "Recency only": ("days_since_last_order", "days")}
+    if method not in scores:
+        raise ValueError(f"Unknown ranking method: {method}")
+    score, unit = scores[method]
+    visible = priority[[
+        "Customer ID", "days_since_last_order", "order_count_180d",
+        "spend_180d", "average_order_value",
+    ]].copy()
+    visible["Customer ID"] = visible["Customer ID"].astype(int)
+    visible.insert(0, "cutoff", pd.Timestamp(cutoff).date().isoformat())
+    visible.insert(1, "ranking_method", method)
+    visible.insert(2, "review_capacity_pct", share)
+    visible.insert(3, "rank", np.arange(1, len(visible) + 1))
+    visible["ranking_score"] = priority[score].to_numpy()
+    visible["score_unit"] = unit
+    return visible.reset_index(drop=True)
