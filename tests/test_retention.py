@@ -1,13 +1,24 @@
 """Check that purchase and outcome rules respect the decision date."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from retention import build_cohort, clean_purchases, make_orders, validate_transactions
+from retention import build_cohort, clean_purchases, load_transactions, make_orders, validate_transactions
 
 
 class RetentionTests(unittest.TestCase):
+    def test_loading_workbook_reports_missing_date_column(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "missing_date.xlsx"
+            pd.DataFrame({
+                "Invoice": [1], "Quantity": [1], "Price": [2], "Customer ID": [1],
+            }).to_excel(path, index=False)
+            with self.assertRaisesRegex(ValueError, "Missing required transaction columns: InvoiceDate"):
+                load_transactions(path)
+
     def test_source_validation_reports_missing_fields(self):
         with self.assertRaisesRegex(ValueError, "InvoiceDate.*Price"):
             validate_transactions(pd.DataFrame({

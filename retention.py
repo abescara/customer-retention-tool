@@ -20,11 +20,16 @@ REQUIRED_COLUMNS = {
 }
 
 
-def validate_transactions(transactions: pd.DataFrame) -> None:
-    """Fail clearly when a workbook cannot support customer-level order analysis."""
+def validate_transaction_columns(transactions: pd.DataFrame) -> None:
+    """Report missing fields before trying to parse a workbook column."""
     missing = REQUIRED_COLUMNS.difference(transactions.columns)
     if missing:
         raise ValueError(f"Missing required transaction columns: {', '.join(sorted(missing))}")
+
+
+def validate_transactions(transactions: pd.DataFrame) -> None:
+    """Fail clearly when a workbook cannot support customer-level order analysis."""
+    validate_transaction_columns(transactions)
     if transactions.empty:
         raise ValueError("The transaction workbook contains no rows.")
     if transactions["InvoiceDate"].isna().all():
@@ -36,11 +41,12 @@ def validate_transactions(transactions: pd.DataFrame) -> None:
 
 def load_transactions(path: str | Path) -> pd.DataFrame:
     """Read both workbook sheets into one transaction table."""
-    workbook = pd.ExcelFile(path)
-    transactions = pd.concat(
-        [pd.read_excel(workbook, sheet_name=name) for name in workbook.sheet_names],
-        ignore_index=True,
-    )
+    with pd.ExcelFile(path) as workbook:
+        transactions = pd.concat(
+            [pd.read_excel(workbook, sheet_name=name) for name in workbook.sheet_names],
+            ignore_index=True,
+        )
+    validate_transaction_columns(transactions)
     transactions["InvoiceDate"] = pd.to_datetime(
         transactions["InvoiceDate"], errors="coerce"
     )
