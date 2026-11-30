@@ -27,6 +27,11 @@ class TemporalValidationTests(unittest.TestCase):
         self.assertEqual(set(april["training_snapshots"]), {1})
         self.assertEqual(set(july["training_snapshots"]), {3})
         self.assertEqual(len(results), 4)
+        model = results.loc[(results["test_cutoff"] == "2010-07-01") & (results["method"] == "Trained model")].iloc[0]
+        recency = results.loc[(results["test_cutoff"] == "2010-07-01") & (results["method"] == "Recency only")].iloc[0]
+        self.assertTrue(0 <= model["model_brier"] <= 1)
+        self.assertTrue(0 <= model["training_rate_brier"] <= 1)
+        self.assertTrue(pd.isna(recency["model_brier"]))
 
 
 if __name__ == "__main__":

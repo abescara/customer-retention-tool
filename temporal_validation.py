@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pandas as pd
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 from evaluation import select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
@@ -21,6 +21,9 @@ def evaluate_snapshots(snapshots: pd.DataFrame) -> pd.DataFrame:
         model = fit_risk_model(train)
         test["model_risk"] = nonreturn_risk(model, test)
         actual = test["did_not_return_90d"]
+        training_rate = train["did_not_return_90d"].mean()
+        reference_brier = brier_score_loss(actual, [training_rate] * len(test))
+        model_brier = brier_score_loss(actual, test["model_risk"])
         for method, score in [("Recency only", "days_since_last_order"), ("Trained model", "model_risk")]:
             selected = select_priority(test, score, 20)
             rows.append({
@@ -32,6 +35,9 @@ def evaluate_snapshots(snapshots: pd.DataFrame) -> pd.DataFrame:
                 "roc_auc": roc_auc_score(actual, test[score]),
                 "average_precision": average_precision_score(actual, test[score]),
                 "top_20_nonreturn_share": selected["did_not_return_90d"].mean(),
+                "mean_model_probability": test["model_risk"].mean() if method == "Trained model" else float("nan"),
+                "model_brier": model_brier if method == "Trained model" else float("nan"),
+                "training_rate_brier": reference_brier if method == "Trained model" else float("nan"),
             })
     return pd.DataFrame(rows)
 
@@ -52,6 +58,9 @@ def main() -> None:
         "roc_auc": "{:.3f}".format,
         "average_precision": "{:.3f}".format,
         "top_20_nonreturn_share": "{:.3f}".format,
+        "mean_model_probability": "{:.3f}".format,
+        "model_brier": "{:.3f}".format,
+        "training_rate_brier": "{:.3f}".format,
     }))
 
 

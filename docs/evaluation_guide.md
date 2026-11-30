@@ -12,6 +12,8 @@ Download the original `online_retail_II.xlsx` workbook from the [UCI dataset pag
 - **ROC AUC:** How often a randomly selected nonreturner is ranked above a returner. A value of 0.5 is the random-ranking reference.
 - **Average precision:** A ranking summary that depends on the cohort's nonreturn share; compare methods within the same test cutoff.
 - **Top-20% nonreturn share:** Among the highest-risk fifth of eligible customers, the observed fraction who did not return. This describes a fixed review capacity.
+- **Mean model probability:** Average raw model score for the test cohort. Compare it with that cutoff's observed nonreturn share to spot over- or underestimation.
+- **Model Brier / training-rate Brier:** Mean squared probability error for the model and for a constant score equal to the training cohorts' nonreturn share. Lower is better. These columns appear only on model rows because recency is measured in days, not probabilities.
 
 The dashboard also groups model scores into 20-percentage-point bands. Compare each band's average predicted risk with its observed nonreturn share to judge whether the displayed probabilities are credible. The Brier score summarizes probability error, where lower is better. Neither metric by itself proves campaign impact.
 

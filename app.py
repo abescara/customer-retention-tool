@@ -86,7 +86,11 @@ st.dataframe(temporal_results.style.format({
     "roc_auc": "{:.3f}",
     "average_precision": "{:.3f}",
     "top_20_nonreturn_share": "{:.1%}",
+    "mean_model_probability": "{:.1%}",
+    "model_brier": "{:.3f}",
+    "training_rate_brier": "{:.3f}",
 }), hide_index=True)
+st.caption("Probability columns apply only to the trained model. The training-rate Brier score uses a constant probability equal to the earlier cohorts' nonreturn share; lower Brier is better.")
 
 st.subheader("How does recent purchase history relate to nonreturn?")
 st.write("These groups describe the September cohort before ranking. They show association between recency and later purchases; they do not show what outreach would change.")
