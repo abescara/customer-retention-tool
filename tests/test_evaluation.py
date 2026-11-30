@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, recency_breakdown, select_priority
 
 
 class EvaluationTests(unittest.TestCase):
@@ -68,6 +68,16 @@ class EvaluationTests(unittest.TestCase):
         })
         with self.assertRaises(ValueError):
             calibration_summary(customers)
+
+    def test_recency_breakdown_respects_band_boundaries(self):
+        customers = pd.DataFrame({
+            "Customer ID": [1, 2, 3, 4, 5],
+            "days_since_last_order": [30, 31, 60, 90, 180],
+            "did_not_return_90d": [0, 1, 0, 1, 1],
+        })
+        summary = recency_breakdown(customers)
+        self.assertEqual(summary["customers"].tolist(), [1, 2, 1, 1])
+        self.assertEqual(summary["observed_nonreturn_share"].tolist(), [0, .5, 1, 1])
 
     def test_review_export_identifies_method_and_omits_outcomes(self):
         customers = self.customers.assign(

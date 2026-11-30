@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
-from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, select_priority
+from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, recency_breakdown, select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
 from temporal_validation import evaluate_snapshots
@@ -87,6 +87,10 @@ st.dataframe(temporal_results.style.format({
     "average_precision": "{:.3f}",
     "top_20_nonreturn_share": "{:.1%}",
 }), hide_index=True)
+
+st.subheader("How does recent purchase history relate to nonreturn?")
+st.write("These groups describe the September cohort before ranking. They show association between recency and later purchases; they do not show what outreach would change.")
+st.dataframe(recency_breakdown(test).style.format({"observed_nonreturn_share": "{:.1%}"}), hide_index=True)
 
 st.subheader("What different review capacities find")
 st.write("Nonreturner capture is the share of all nonreturning customers on the review list. The random reference is the expected count from choosing the same number of customers at random; lift compares observed nonreturn share with the cohort average. These are historical selection results, not campaign gains.")

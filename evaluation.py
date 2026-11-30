@@ -69,6 +69,23 @@ def calibration_summary(customers: pd.DataFrame) -> pd.DataFrame:
     ).reset_index()
 
 
+def recency_breakdown(customers: pd.DataFrame) -> pd.DataFrame:
+    """Describe observed nonreturn by days since the last order."""
+    bands = pd.cut(
+        customers["days_since_last_order"],
+        bins=[-1, 30, 60, 90, 180],
+        labels=["0–30 days", "31–60 days", "61–90 days", "91–180 days"],
+    )
+    if bands.isna().any():
+        raise ValueError("Recency must be between 0 and 180 days in this cohort.")
+    return customers.assign(recency_band=bands).groupby(
+        "recency_band", observed=True
+    ).agg(
+        customers=("Customer ID", "size"),
+        observed_nonreturn_share=("did_not_return_90d", "mean"),
+    ).reset_index()
+
+
 def build_review_export(priority: pd.DataFrame, cutoff: str | pd.Timestamp, method: str, share: int) -> pd.DataFrame:
     """Make a self-describing historical review list without outcome labels."""
     scores = {"Trained model": ("model_risk", "uncalibrated_probability"), "Recency only": ("days_since_last_order", "days")}
