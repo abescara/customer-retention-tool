@@ -7,6 +7,8 @@ from sklearn.metrics import roc_auc_score
 
 def select_priority(customers: pd.DataFrame, score: str, share: int) -> pd.DataFrame:
     """Select the highest scores with a stable customer-ID tie break."""
+    if not 0 < share <= 100:
+        raise ValueError("Review share must be above 0 and at most 100 percent.")
     count = int(np.ceil(len(customers) * share / 100))
     return customers.sort_values(
         [score, "Customer ID"], ascending=[False, True], kind="stable"
@@ -16,6 +18,7 @@ def select_priority(customers: pd.DataFrame, score: str, share: int) -> pd.DataF
 def capacity_comparison(customers: pd.DataFrame, shares=(10, 20, 30)) -> pd.DataFrame:
     """Compare observed nonreturn among selected customers on the test cohort."""
     total_nonreturn = int(customers["did_not_return_90d"].sum())
+    base_rate = customers["did_not_return_90d"].mean()
     rows = []
     for share in shares:
         for method, score in [("Recency only", "days_since_last_order"), ("Trained model", "model_risk")]:
@@ -26,8 +29,10 @@ def capacity_comparison(customers: pd.DataFrame, shares=(10, 20, 30)) -> pd.Data
                 "Method": method,
                 "Customers reviewed": len(selected),
                 "Nonreturners found": nonreturn,
-                "Selected nonreturn share": nonreturn / len(selected),
-                "Nonreturner capture": nonreturn / total_nonreturn,
+                "Selected nonreturn share": nonreturn / len(selected) if len(selected) else np.nan,
+                "Nonreturner capture": nonreturn / total_nonreturn if total_nonreturn else np.nan,
+                "Expected nonreturners at random": len(selected) * base_rate,
+                "Lift vs random": (nonreturn / len(selected)) / base_rate if len(selected) and base_rate else np.nan,
             })
     return pd.DataFrame(rows)
 

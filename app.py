@@ -89,9 +89,9 @@ st.dataframe(temporal_results.style.format({
 }), hide_index=True)
 
 st.subheader("What different review capacities find")
-st.write("Nonreturner capture is the share of all customers who did not return that appear on the review list. Results are historical test outcomes, not estimated campaign gains.")
+st.write("Nonreturner capture is the share of all nonreturning customers on the review list. The random reference is the expected count from choosing the same number of customers at random; lift compares observed nonreturn share with the cohort average. These are historical selection results, not campaign gains.")
 capacity = capacity_comparison(test)
-st.dataframe(capacity.style.format({"Selected nonreturn share": "{:.1%}", "Nonreturner capture": "{:.1%}"}), hide_index=True)
+st.dataframe(capacity.style.format({"Selected nonreturn share": "{:.1%}", "Nonreturner capture": "{:.1%}", "Expected nonreturners at random": "{:.1f}", "Lift vs random": "{:.2f}×"}), hide_index=True)
 
 st.subheader("How the selected lists differ")
 overlap = ranking_overlap(test, share)

@@ -26,6 +26,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(model["Customers reviewed"], 2)
         self.assertEqual(model["Nonreturners found"], 2)
         self.assertAlmostEqual(model["Nonreturner capture"], 2 / 3)
+        self.assertAlmostEqual(model["Expected nonreturners at random"], 2 * 3 / 5)
+        self.assertAlmostEqual(model["Lift vs random"], 1 / (3 / 5))
+
+    def test_capacity_handles_cohort_without_nonreturners(self):
+        customers = self.customers.assign(did_not_return_90d=0)
+        summary = capacity_comparison(customers, shares=(40,))
+        self.assertTrue(summary["Nonreturner capture"].isna().all())
+        self.assertTrue(summary["Lift vs random"].isna().all())
+
+    def test_review_share_must_be_in_range(self):
+        for share in (0, -1, 101):
+            with self.assertRaises(ValueError):
+                select_priority(self.customers, "model_risk", share)
 
     def test_overlap_explains_distinct_review_lists(self):
         overlap = ranking_overlap(self.customers, 40)
