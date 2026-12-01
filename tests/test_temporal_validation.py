@@ -4,10 +4,27 @@ import unittest
 
 import pandas as pd
 
-from temporal_validation import evaluate_snapshots
+from temporal_validation import evaluate_snapshots, evaluate_unseen_customers
 
 
 class TemporalValidationTests(unittest.TestCase):
+    def test_unseen_evaluation_excludes_training_ids(self):
+        rows = []
+        for cutoff, ids in [("2010-01-01", range(10)), ("2010-04-01", range(8, 18))]:
+            for customer_id in ids:
+                rows.append({
+                    "cutoff": pd.Timestamp(cutoff), "Customer ID": customer_id,
+                    "days_since_last_order": customer_id + 1,
+                    "order_count_180d": 20 - customer_id,
+                    "spend_180d": 200 - customer_id * 5,
+                    "average_order_value": 20 - customer_id / 2,
+                    "did_not_return_90d": int(customer_id % 2 == 0),
+                })
+        result = evaluate_unseen_customers(pd.DataFrame(rows), "2010-04-01")
+        self.assertEqual(result["unseen_customers"].tolist(), [8, 8])
+        self.assertEqual(result["test_customers"].tolist(), [10, 10])
+        self.assertEqual(result["method"].tolist(), ["Recency only", "Trained model"])
+
     def test_only_complete_prior_outcome_windows_enter_training(self):
         dates = pd.to_datetime(["2010-01-01", "2010-03-01", "2010-04-01", "2010-07-01"])
         rows = []

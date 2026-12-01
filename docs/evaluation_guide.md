@@ -21,6 +21,9 @@ The September dashboard includes a paired customer bootstrap: it resamples that 
 
 The **recency-only** score is days since the last order. The **trained model** uses recency, order count, spend, and average order value from the prior 180 days. Both are evaluated on identical customers for a given cutoff. Model training uses only historical snapshots with known outcomes, while each test cutoff is scored from its own preceding purchase history.
 
+The dashboard separately evaluates September customers whose IDs never appeared in the eligible training snapshots. This subgroup check asks whether the ranking depends on seeing the same IDs earlier. It does **not** establish performance on genuine first-time buyers: a customer could have older purchases outside those snapshots.
+
+
 ## Limits on conclusions
 
 This is a historical time test, not a test on new customers. A customer can occur in multiple snapshots, so rows across cutoffs are correlated. The script does not calculate a confidence interval or claim that one method always wins. The comparison measures ranking of *nonreturn*, not the causal benefit of contacting anyone. The data includes neither campaign assignment nor response, so no revenue lift or prevented churn can be inferred. A real outreach trial would need a contactable customer population and randomized treatment and control groups.

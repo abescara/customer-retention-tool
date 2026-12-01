@@ -42,6 +42,32 @@ def evaluate_snapshots(snapshots: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def evaluate_unseen_customers(snapshots: pd.DataFrame, cutoff: str | pd.Timestamp) -> pd.DataFrame:
+    """Evaluate test customers absent from all eligible training snapshots."""
+    cutoff = pd.Timestamp(cutoff)
+    train = eligible_training_snapshots(snapshots, cutoff)
+    test = snapshots.loc[snapshots["cutoff"] == cutoff]
+    unseen = test.loc[~test["Customer ID"].isin(train["Customer ID"])].copy()
+    if train.empty or train["did_not_return_90d"].nunique() < 2 or unseen["did_not_return_90d"].nunique() < 2:
+        return pd.DataFrame()
+    unseen["model_risk"] = nonreturn_risk(fit_risk_model(train), unseen)
+    actual = unseen["did_not_return_90d"]
+    rows = []
+    for method, score in [("Recency only", "days_since_last_order"), ("Trained model", "model_risk")]:
+        selected = select_priority(unseen, score, 20)
+        rows.append({
+            "test_cutoff": cutoff.date().isoformat(),
+            "method": method,
+            "unseen_customers": len(unseen),
+            "test_customers": len(test),
+            "nonreturn_share": actual.mean(),
+            "roc_auc": roc_auc_score(actual, unseen[score]),
+            "average_precision": average_precision_score(actual, unseen[score]),
+            "top_20_nonreturn_share": selected["did_not_return_90d"].mean(),
+        })
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     source = Path(__file__).parent / "data/raw/online_retail_II.xlsx"
     if not source.exists():

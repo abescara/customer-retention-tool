@@ -9,7 +9,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, recency_breakdown, select_priority
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
-from temporal_validation import evaluate_snapshots
+from temporal_validation import evaluate_snapshots, evaluate_unseen_customers
 
 
 st.set_page_config(page_title="Customer Retention Tool", layout="wide")
@@ -91,6 +91,17 @@ st.dataframe(temporal_results.style.format({
     "training_rate_brier": "{:.3f}",
 }), hide_index=True)
 st.caption("Probability columns apply only to the trained model. The training-rate Brier score uses a constant probability equal to the earlier cohorts' nonreturn share; lower Brier is better.")
+
+st.subheader("What about customers absent from training snapshots?")
+st.write("This September subgroup has no customer ID in any eligible earlier training snapshot. It may still include customers with older purchases outside those snapshots; it is not a first-time-buyer test.")
+unseen_results = evaluate_unseen_customers(snapshots, CUTOFFS[-1])
+if unseen_results.empty:
+    st.info("This subgroup cannot be evaluated because it is empty or has only one observed outcome.")
+else:
+    st.dataframe(unseen_results.style.format({
+        "nonreturn_share": "{:.1%}", "roc_auc": "{:.3f}",
+        "average_precision": "{:.3f}", "top_20_nonreturn_share": "{:.1%}",
+    }), hide_index=True)
 
 st.subheader("How does recent purchase history relate to nonreturn?")
 st.write("These groups describe the September cohort before ranking. They show association between recency and later purchases; they do not show what outreach would change.")
