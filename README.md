@@ -16,6 +16,10 @@ On the September cohort, the raw model probabilities are higher than observed no
 
 The [historical probability check](docs/temporal_results.md#do-the-probabilities-hold-across-time) shows that the direction of score error changes between cutoffs, even though the model's Brier score beats a constant training-rate reference at all five. This is another reason to report ranking quality separately from probability quality.
 
+For [September customers absent from earlier training snapshots](docs/temporal_results.md#customers-absent-from-eligible-training-snapshots), the model's ROC AUC was slightly higher, but recency had better average precision and a better top-20% shortlist. The project reports that mixed subgroup result rather than treating the overall ranking gain as universal.
+
+The [feature ablation](docs/temporal_results.md#september-feature-ablation) found only small changes in September ROC AUC when each input was removed and the model retrained. Recency had the largest individual effect in that check; this does not establish causal importance.
+
 ## Findings for a review team
 
 At a capacity of 10% of the September test cohort (278 customers), the model's list contained 182 customers who did not return, versus 177 using recency alone. At 20% (555 customers), both lists contained 343. At 30% (832 customers), the model's list contained 492 versus 467 using recency. These are retrospective selection counts; they do **not** estimate how many customers an outreach campaign would save. A team with capacity to review about 30% could examine the model's list first, but should test any outreach separately before claiming a retention gain.

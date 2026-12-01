@@ -16,17 +16,17 @@ def eligible_training_snapshots(snapshots: pd.DataFrame, test_cutoff: str | pd.T
     return snapshots.loc[dates + pd.Timedelta(days=90) <= cutoff].copy()
 
 
-def fit_risk_model(train: pd.DataFrame):
+def fit_risk_model(train: pd.DataFrame, features=FEATURE_COLUMNS):
     """Fit only on supplied, already-labelled historical customer snapshots."""
     model = make_pipeline(
         FunctionTransformer(np.log1p),
         StandardScaler(),
         LogisticRegression(max_iter=1000, random_state=42),
     )
-    model.fit(train[FEATURE_COLUMNS], train["did_not_return_90d"])
+    model.fit(train[list(features)], train["did_not_return_90d"])
     return model
 
 
-def nonreturn_risk(model, customers: pd.DataFrame) -> np.ndarray:
+def nonreturn_risk(model, customers: pd.DataFrame, features=FEATURE_COLUMNS) -> np.ndarray:
     """Return the probability of no order in the following 90 days."""
-    return model.predict_proba(customers[FEATURE_COLUMNS])[:, 1]
+    return model.predict_proba(customers[list(features)])[:, 1]

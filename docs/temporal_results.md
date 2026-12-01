@@ -28,4 +28,31 @@ The same full-workbook run also measured the average raw model probability and B
 
 The model's Brier score beats this simple historical-rate reference at all five cutoffs, but its **average probability is not consistently aligned with the observed rate**. It overestimates in September 2010 and September 2011, underestimates in December 2010 and March 2011, and slightly overestimates in June 2011. The September [score-band audit](september_score_audit.md) gives a more detailed view. These checks support using the model as a ranking aid while avoiding claims that its raw scores are calibrated individual probabilities.
 
+## Customers absent from eligible training snapshots
+
+This subgroup check was run on 2 December 2026 with the same local UCI workbook and purchase rules.
+
+At the September 2011 cutoff, 317 of 2,772 eligible customers did not appear in any earlier snapshot whose outcome was available for training. Their observed nonreturn share was 48.3%.
+
+| Method | ROC AUC | Average precision | Highest-risk 20% nonreturn share |
+| --- | ---: | ---: | ---: |
+| Recency only | 0.632 | 0.628 | 70.3% |
+| Trained model | 0.653 | 0.607 | 67.2% |
+
+This is a **mixed result**: the model has a slightly higher ROC AUC, while recency has higher average precision and a better 20% shortlist. The subgroup is small and may include customers with older purchases outside the training snapshots. It should not be described as a test on first-time buyers.
+
+## September feature ablation
+
+Run on 2 December 2026 using the same earlier training snapshots and unchanged September test cohort. Each row retrains the logistic model after removing one input.
+
+| Removed input | ROC AUC | Change from full model |
+| --- | ---: | ---: |
+| None (full model) | 0.727180 | 0 |
+| Days since last order | 0.724780 | −0.002400 |
+| Order count in 180 days | 0.727200 | +0.000020 |
+| Spend in 180 days | 0.727161 | −0.000019 |
+| Average order value | 0.727130 | −0.000050 |
+
+Recency removal produces the largest decline, though even that decline is small. The near-zero changes for the other inputs mean this specific model's test ranking barely moves when each is removed individually. Correlated purchase measures can substitute for one another, so this is neither proof that those inputs are useless nor a causal feature-importance claim.
+
 For every test cutoff, the model trains only on earlier snapshots whose complete 90-day outcome window has ended. The same customers can appear in multiple snapshots, so these rows are correlated and do not constitute five independent tests. The analysis concerns prediction of *nonreturn*, not whether contacting a customer changes that outcome. See the [evaluation guide](evaluation_guide.md) for metric definitions and limits.

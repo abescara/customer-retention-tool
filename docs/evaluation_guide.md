@@ -23,6 +23,8 @@ The **recency-only** score is days since the last order. The **trained model** u
 
 The dashboard separately evaluates September customers whose IDs never appeared in the eligible training snapshots. This subgroup check asks whether the ranking depends on seeing the same IDs earlier. It does **not** establish performance on genuine first-time buyers: a customer could have older purchases outside those snapshots.
 
+The feature ablation table retrains on the earlier snapshots after removing one purchase-history input at a time, then scores the unchanged September cohort. An AUC drop suggests that input helps this particular model's ranking. Correlated inputs can substitute for each other, so a small change does not prove the input has no value; none of the changes measures a causal effect.
+
 
 ## Limits on conclusions
 

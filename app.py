@@ -7,6 +7,7 @@ import streamlit as st
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 from evaluation import build_review_export, calibration_summary, capacity_comparison, paired_bootstrap_comparison, ranking_overlap, recency_breakdown, select_priority
+from feature_ablation import compare_feature_sets
 from modeling import eligible_training_snapshots, fit_risk_model, nonreturn_risk
 from retention import CUTOFFS, build_cohort, load_orders
 from temporal_validation import evaluate_snapshots, evaluate_unseen_customers
@@ -64,6 +65,13 @@ comparison = pd.DataFrame({
     "Average precision": [average_precision_score(actual, test["days_since_last_order"]), average_precision_score(actual, test["model_risk"])],
 })
 st.dataframe(comparison.style.format({"ROC AUC": "{:.3f}", "Average precision": "{:.3f}"}), hide_index=True)
+
+with st.expander("Which purchase-history inputs help this model?"):
+    st.write("Each row retrains the model without one input and scores the same September cohort. A negative AUC change means removing that input weakened ranking in this test. Inputs can share information, so this is not a causal importance measure.")
+    st.dataframe(compare_feature_sets(train, test).style.format({
+        "roc_auc": "{:.3f}", "average_precision": "{:.3f}",
+        "auc_change_vs_full": "{:+.3f}",
+    }), hide_index=True)
 
 @st.cache_data(show_spinner="Estimating ranking uncertainty…")
 def get_uncertainty(customers: pd.DataFrame) -> pd.DataFrame:
